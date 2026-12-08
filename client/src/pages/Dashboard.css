@@ -1,0 +1,510 @@
+/* ==============================================================================
+   QMS Super Admin Dashboard — Midnight Teal Enterprise Styles
+   ============================================================================== */
+
+.qms-dash-root {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding-bottom: 2.5rem;
+}
+
+/* Header & Refresh Bar */
+.qms-dash-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  margin-bottom: 2rem;
+  padding-bottom: 1.375rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.qms-dash-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.qms-dash-title {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.qms-dash-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  background-color: var(--status-info-bg);
+  color: var(--status-info-text);
+  border: 1px solid var(--status-info-border);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.qms-dash-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.925rem;
+  margin-top: 0.4rem;
+  line-height: 1.5;
+}
+
+.qms-dash-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  flex-wrap: wrap;
+}
+
+.qms-dash-timestamp {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.qms-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.5625rem 1rem;
+  border-radius: 10px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.16s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.qms-refresh-btn:hover:not(:disabled) {
+  border-color: var(--teal-primary);
+  background-color: var(--status-info-bg);
+  color: var(--status-info-text);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.qms-refresh-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.qms-refresh-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Executive Stat Cards */
+.qms-stat-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  padding: 1.375rem 1.375rem 1.125rem;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 158px;
+}
+
+.qms-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+.qms-stat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.qms-stat-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.qms-stat-value {
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.375rem;
+  color: var(--text-primary);
+}
+
+.qms-stat-value.is-success {
+  color: var(--status-success-text);
+}
+
+.qms-stat-value.is-warning {
+  color: var(--status-warning-text);
+}
+
+.qms-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.qms-stat-icon.is-teal {
+  background-color: var(--status-info-bg);
+  border: 1px solid var(--status-info-border);
+  color: var(--status-info-text);
+}
+
+.qms-stat-icon.is-success {
+  background-color: var(--status-success-bg);
+  border: 1px solid var(--status-success-border);
+  color: var(--status-success-text);
+}
+
+.qms-stat-icon.is-warning {
+  background-color: var(--status-warning-bg);
+  border: 1px solid var(--status-warning-border);
+  color: var(--status-warning-text);
+}
+
+/* Stacked Distribution Bar for Total Organizations */
+.qms-org-progress {
+  display: flex;
+  height: 6px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: var(--bg-surface-alt);
+  gap: 2px;
+  margin-bottom: 0.625rem;
+}
+
+.qms-org-seg-mediscan {
+  background-color: #16865D;
+  transition: width 0.35s ease;
+}
+
+.qms-org-seg-redcarpet {
+  background-color: #D94F55;
+  transition: width 0.35s ease;
+}
+
+.qms-org-seg-ordereasy {
+  background-color: #176B70;
+  transition: width 0.35s ease;
+}
+
+:root[data-theme="dark"] .qms-org-seg-mediscan {
+  background-color: #34D399;
+}
+
+:root[data-theme="dark"] .qms-org-seg-redcarpet {
+  background-color: #F87171;
+}
+
+:root[data-theme="dark"] .qms-org-seg-ordereasy {
+  background-color: #5EEAD4;
+}
+
+.qms-stat-footer {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.qms-org-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+
+.qms-needs-action-pill {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background-color: var(--status-warning-bg);
+  color: var(--status-warning-text);
+  border: 1px solid var(--status-warning-border);
+}
+
+/* Product Management Portals Section */
+.qms-section-head {
+  margin-bottom: 1.25rem;
+}
+
+.qms-section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.qms-section-desc {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  margin-top: 0.3rem;
+}
+
+.qms-portal-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 18px;
+  padding: 1.625rem;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.25s ease;
+}
+
+.qms-portal-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+}
+
+.qms-portal-card.is-mediscan::before {
+  background: linear-gradient(90deg, #16865D, #34D399);
+}
+
+.qms-portal-card.is-redcarpet::before {
+  background: linear-gradient(90deg, #D94F55, #FB7185);
+}
+
+.qms-portal-card.is-ordereasy::before {
+  background: linear-gradient(90deg, #123C43, #176B70, #79B8B3);
+}
+
+.qms-portal-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--border-strong);
+}
+
+.qms-portal-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.875rem;
+}
+
+.qms-portal-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.qms-portal-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.qms-portal-icon.is-mediscan {
+  background-color: var(--status-success-bg);
+  border: 1px solid var(--status-success-border);
+  color: var(--status-success-text);
+}
+
+.qms-portal-icon.is-redcarpet {
+  background-color: var(--status-danger-bg);
+  border: 1px solid var(--status-danger-border);
+  color: var(--status-danger-text);
+}
+
+.qms-portal-icon.is-ordereasy {
+  background-color: var(--status-info-bg);
+  border: 1px solid var(--status-info-border);
+  color: var(--status-info-text);
+}
+
+.qms-portal-name {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.015em;
+}
+
+.qms-portal-tagline {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.qms-portal-tagline.is-mediscan {
+  color: var(--status-success-text);
+}
+
+.qms-portal-tagline.is-redcarpet {
+  color: var(--status-danger-text);
+}
+
+.qms-portal-tagline.is-ordereasy {
+  color: var(--status-info-text);
+}
+
+.qms-portal-desc {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  margin: 1rem 0 0 0;
+}
+
+.qms-portal-metric {
+  background-color: var(--bg-surface-alt);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: 0.9375rem 1.125rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.qms-portal-metric-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.qms-portal-metric-count {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.15rem;
+}
+
+.qms-portal-category {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.qms-portal-category.is-mediscan {
+  background-color: var(--status-success-bg);
+  border: 1px solid var(--status-success-border);
+  color: var(--status-success-text);
+}
+
+.qms-portal-category.is-redcarpet {
+  background-color: var(--status-danger-bg);
+  border: 1px solid var(--status-danger-border);
+  color: var(--status-danger-text);
+}
+
+.qms-portal-category.is-ordereasy {
+  background-color: var(--status-info-bg);
+  border: 1px solid var(--status-info-border);
+  color: var(--status-info-text);
+}
+
+.qms-portal-cta {
+  width: 100%;
+  padding: 0.78rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #123C43 0%, #176B70 100%);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(23, 107, 112, 0.22);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+:root[data-theme="dark"] .qms-portal-cta {
+  background: linear-gradient(135deg, #176B70 0%, #238E95 100%);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.qms-portal-cta:hover {
+  filter: brightness(1.07);
+  box-shadow: 0 8px 18px rgba(23, 107, 112, 0.3);
+}
+
+.qms-portal-cta svg {
+  transition: transform 0.18s ease;
+}
+
+.qms-portal-cta:hover svg {
+  transform: translateX(3px);
+}
+
+.qms-portal-cta:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Tablet & Mobile Overrides */
+@media (max-width: 1120px) {
+  .dashboard-portal-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .qms-dash-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .qms-dash-actions {
+    justify-content: space-between;
+  }
+
+  .dashboard-portal-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+

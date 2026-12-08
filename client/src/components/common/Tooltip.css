@@ -1,0 +1,89 @@
+/* ==============================================================================
+   QMS Modern Animated Tooltip — Midnight Teal Theme (Light & Dark Mode)
+   Rendered via React Portal to prevent clipping inside scrollable tables
+   ============================================================================== */
+
+.qms-tooltip {
+  --tt-bg: #FFFFFF;
+  --tt-text: #12292D;
+  --tt-border: rgba(23, 107, 112, 0.24);
+  --tt-shadow: 0 10px 24px -5px rgba(13, 48, 54, 0.18), 0 4px 10px -4px rgba(13, 48, 54, 0.08);
+
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  padding: 0.42rem 0.72rem;
+  border-radius: 8px;
+  background-color: var(--tt-bg);
+  color: var(--tt-text);
+  border: 1px solid var(--tt-border);
+  box-shadow: var(--tt-shadow);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  max-width: 260px;
+  transform: translate(-50%, -100%);
+  animation: qmsTooltipInTop 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.qms-tooltip[data-placement='bottom'] {
+  transform: translate(-50%, 0);
+  animation: qmsTooltipInBottom 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+:root[data-theme='dark'] .qms-tooltip {
+  --tt-bg: #0D2C33;
+  --tt-text: #F1F7F7;
+  --tt-border: rgba(121, 184, 179, 0.35);
+  --tt-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.58), 0 0 16px rgba(121, 184, 179, 0.15);
+}
+
+/* Arrow Pointer */
+.qms-tooltip-arrow {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background-color: var(--tt-bg);
+  border-right: 1px solid var(--tt-border);
+  border-bottom: 1px solid var(--tt-border);
+  transform: translateX(-50%) rotate(45deg);
+  bottom: -5px;
+}
+
+.qms-tooltip[data-placement='bottom'] .qms-tooltip-arrow {
+  bottom: auto;
+  top: -5px;
+  transform: translateX(-50%) rotate(-135deg);
+}
+
+@keyframes qmsTooltipInTop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% + 5px)) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
+  }
+}
+
+@keyframes qmsTooltipInBottom {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -5px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qms-tooltip,
+  .qms-tooltip[data-placement='bottom'] {
+    animation: none !important;
+  }
+}
+

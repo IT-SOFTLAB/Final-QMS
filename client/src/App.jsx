@@ -15,7 +15,7 @@ import SubscriptionPlans from './pages/SubscriptionPlans';
 import AccountSettings from './pages/AccountSettings';
 import Skeleton from './components/common/Skeleton';
 import ErrorBoundary from './components/common/ErrorBoundary';
-import { Loader2 } from 'lucide-react';
+import PortalLoader from './components/common/PortalLoader';
 
 export default function App() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -47,24 +47,7 @@ export default function App() {
 
   // Global Loading State during session hydration
   if (isLoading) {
-    return (
-      <div
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: 'var(--bg-app)',
-          gap: '1rem',
-        }}
-      >
-        <Loader2 size={36} color="var(--teal-primary)" className="spinner" />
-        <div style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-          Initializing QMS Central Portal...
-        </div>
-      </div>
-    );
+    return <PortalLoader />;
   }
 
   // If not authenticated, render Login directly (No public landing page per requirements)

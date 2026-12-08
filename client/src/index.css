@@ -117,6 +117,91 @@
   --sidebar-width: 260px;
   --sidebar-collapsed-width: 72px;
   --header-height: 64px;
+  color-scheme: light;
+}
+
+/* ==============================================================================
+   1b. Midnight Teal Dark Theme
+   ============================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --teal-deep: #0B2429;
+  --teal-dark: #07191D;
+  --teal-primary: #218A90;
+  --aqua-muted: #79B8B3;
+  --aqua-soft: #164047;
+
+  /* Surfaces & Backgrounds */
+  --bg-app: #071A1E;
+  --bg-surface: #0D282E;
+  --bg-surface-alt: #12343B;
+  --bg-surface-hover: #163E46;
+  --bg-card: #0D282E;
+
+  /* Borders */
+  --border-subtle: rgba(121, 184, 179, 0.12);
+  --border-default: rgba(121, 184, 179, 0.20);
+  --border-strong: rgba(121, 184, 179, 0.35);
+  --border-focus: #79B8B3;
+
+  /* Typography */
+  --text-primary: #F1F7F7;
+  --text-secondary: #A6C3C5;
+  --text-muted: #7B9EA1;
+  --text-subtle: #5C7E81;
+  --text-inverse: #071A1E;
+
+  /* Primary Brand Accents */
+  --primary-50: rgba(121, 184, 179, 0.10);
+  --primary-100: rgba(121, 184, 179, 0.18);
+
+  /* Functional Status Colors */
+  --status-success-bg: rgba(16, 185, 129, 0.14);
+  --status-success-border: rgba(52, 211, 153, 0.30);
+  --status-success-text: #5EEAD4;
+
+  --status-warning-bg: rgba(245, 158, 11, 0.14);
+  --status-warning-border: rgba(251, 191, 36, 0.32);
+  --status-warning-text: #FCD34D;
+
+  --status-danger-bg: rgba(239, 68, 68, 0.14);
+  --status-danger-border: rgba(248, 113, 113, 0.32);
+  --status-danger-text: #FCA5A5;
+
+  --status-info-bg: rgba(121, 184, 179, 0.14);
+  --status-info-border: rgba(121, 184, 179, 0.30);
+  --status-info-text: #79B8B3;
+
+  /* Sidebar Tokens */
+  --sidebar-bg: #051316;
+  --sidebar-text: #D9ECE9;
+  --sidebar-text-muted: #79B8B3;
+  --sidebar-hover-bg: rgba(121, 184, 179, 0.10);
+  --sidebar-active-bg: rgba(121, 184, 179, 0.20);
+  --sidebar-active-text: #FFFFFF;
+  --sidebar-active-border: #5EEAD4;
+  --sidebar-border: rgba(121, 184, 179, 0.14);
+
+  /* Navbar Tokens */
+  --navbar-bg: rgba(10, 31, 36, 0.92);
+  --navbar-border: rgba(121, 184, 179, 0.16);
+  --navbar-text: #F1F7F7;
+  --navbar-subtitle: #8FB2B5;
+
+  /* Modal & Input Tokens */
+  --modal-bg: #0D282E;
+  --modal-border: rgba(121, 184, 179, 0.22);
+  --input-bg: #081E23;
+  --input-border: rgba(121, 184, 179, 0.24);
+  --input-text: #F1F7F7;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 2px 6px 0 rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 6px 14px -2px rgba(0, 0, 0, 0.40);
+  --shadow-lg: 0 12px 24px -4px rgba(0, 0, 0, 0.48);
+  --shadow-xl: 0 24px 48px -12px rgba(0, 0, 0, 0.62);
 }
 
 /* ==============================================================================
@@ -909,7 +994,7 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
 
 .dashboard-portal-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1.5rem;
 }
 

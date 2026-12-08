@@ -72,21 +72,6 @@ export function useUpdateMediScanOrg(options = {}) {
     mutationFn: ({ orgName, payload }) => mediscanService.updateOrganization(orgName, payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.mediscan.all });
-      options.onSuccess?.(data, variables, context);
-    },
-    onError: options.onError,
-  });
-}
-
-/**
- * Toggle MediScan organization active/inactive status
- */
-export function useToggleMediScanOrgStatus(options = {}) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ orgName, enabled }) => mediscanService.toggleOrganizationStatus(orgName, enabled),
-    onSuccess: (data, variables, context) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.mediscan.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
       options.onSuccess?.(data, variables, context);
     },

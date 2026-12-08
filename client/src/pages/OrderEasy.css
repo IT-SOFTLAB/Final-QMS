@@ -1,0 +1,148 @@
+/* ==============================================================================
+   OrderEasy Organizations Table — Responsive Horizontal Scroll & Column Sizing
+   Midnight Teal Theme (Light & Dark Mode Compatible)
+   ============================================================================== */
+
+.ordereasy-table-container {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-xs);
+  scrollbar-width: thin;
+  scrollbar-color: var(--aqua-muted) var(--bg-surface-alt);
+}
+
+@supports not (scrollbar-color: auto) {
+  .ordereasy-table-container {
+    scrollbar-width: auto;
+  }
+
+  .ordereasy-table-container::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .ordereasy-table-container::-webkit-scrollbar-track {
+    background: var(--bg-surface-alt);
+    border-radius: 0 0 12px 12px;
+  }
+
+  .ordereasy-table-container::-webkit-scrollbar-thumb {
+    background: var(--aqua-muted);
+    border-radius: 9999px;
+  }
+
+  .ordereasy-table-container::-webkit-scrollbar-thumb:hover {
+    background: var(--teal-primary);
+  }
+}
+
+.ordereasy-table {
+  width: 100%;
+  min-width: 1180px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.ordereasy-table thead tr {
+  background-color: var(--bg-surface-alt);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.ordereasy-table th {
+  padding: 0.875rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.ordereasy-table td {
+  padding: 0.95rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+  color: var(--text-primary);
+}
+
+.ordereasy-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.ordereasy-table tbody tr:hover td {
+  background-color: var(--bg-surface-hover);
+}
+
+.ordereasy-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Column Minimum Widths & Alignment (9 columns after merging Admin/Owner) */
+.ordereasy-table th:nth-child(1),
+.ordereasy-table td:nth-child(1) {
+  min-width: 235px;
+}
+
+.ordereasy-table th:nth-child(2),
+.ordereasy-table td:nth-child(2) {
+  min-width: 140px;
+  white-space: nowrap;
+}
+
+.ordereasy-table th:nth-child(3),
+.ordereasy-table td:nth-child(3) {
+  min-width: 195px;
+  max-width: 240px;
+}
+
+.ordereasy-email-cell {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ordereasy-table th:nth-child(4),
+.ordereasy-table td:nth-child(4) {
+  min-width: 150px;
+  white-space: nowrap;
+}
+
+.ordereasy-table th:nth-child(5),
+.ordereasy-table td:nth-child(5) {
+  min-width: 115px;
+  white-space: nowrap;
+}
+
+.ordereasy-table th:nth-child(6),
+.ordereasy-table td:nth-child(6) {
+  min-width: 105px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ordereasy-table th:nth-child(7),
+.ordereasy-table td:nth-child(7) {
+  min-width: 170px;
+}
+
+.ordereasy-table th:nth-child(8),
+.ordereasy-table td:nth-child(8) {
+  min-width: 130px;
+  text-align: center;
+}
+
+.ordereasy-table th:nth-child(9),
+.ordereasy-table td:nth-child(9) {
+  min-width: 185px;
+  text-align: right;
+  white-space: nowrap;
+}
+

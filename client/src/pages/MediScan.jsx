@@ -12,8 +12,6 @@ import {
   Filter,
   RefreshCw,
   Building,
-  CheckCircle2,
-  XCircle,
   AlertTriangle,
   CreditCard,
   Edit,
@@ -30,7 +28,6 @@ import {
   useMediScanOrganizations,
   useCreateMediScanOrg,
   useUpdateMediScanOrg,
-  useToggleMediScanOrgStatus,
   useAssignMediScanSubscription,
   useDeleteMediScanOrg,
 } from '../hooks/useMediScan';
@@ -42,6 +39,10 @@ import { useToast } from '../context/ToastContext';
 import Skeleton from '../components/common/Skeleton';
 import Badge from '../components/common/Badge';
 import Modal from '../components/common/Modal';
+import Pagination from '../components/common/Pagination';
+import Tooltip from '../components/common/Tooltip';
+
+const PAGE_SIZE = 8;
 
 export default function MediScan() {
   const { showSuccess, showError } = useToast();
@@ -65,12 +66,12 @@ export default function MediScan() {
   // Mutations
   const createOrgMutation = useCreateMediScanOrg();
   const updateOrgMutation = useUpdateMediScanOrg();
-  const toggleStatusMutation = useToggleMediScanOrgStatus();
   const assignPlanMutation = useAssignMediScanSubscription();
   const deleteOrgMutation = useDeleteMediScanOrg();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Modals state
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -139,6 +140,23 @@ export default function MediScan() {
       return matchesSearch && matchesStatus;
     });
   }, [organizations, searchQuery, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrgs.length / PAGE_SIZE));
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedOrgs = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredOrgs.slice(start, start + PAGE_SIZE);
+  }, [filteredOrgs, currentPage]);
 
   // Handle organization name input and auto-generate web slug
   const handleNameChange = (val) => {
@@ -212,23 +230,6 @@ export default function MediScan() {
       } catch (err) {
         console.warn('[MediScan Live Sub Fetch]:', err.message);
       }
-    }
-  };
-
-  const handleToggleStatus = async (org) => {
-    const orgName = org.doctorWebName || org.name;
-    if (!orgName) return;
-    const isCurrentlyActive = org.status === 'ACTIVE' || org.enabled === true;
-    const nextEnabled = !isCurrentlyActive;
-
-    setIsSubmitting(true);
-    try {
-      await toggleStatusMutation.mutateAsync({ orgName, enabled: nextEnabled });
-      showSuccess(`Organization '${orgName}' is now ${nextEnabled ? 'Active' : 'Inactive'}.`);
-    } catch (err) {
-      showError(err.message || 'Failed to update organization status.');
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -347,13 +348,9 @@ export default function MediScan() {
       return;
     }
 
-    if (!editForm.phone.trim()) {
-      showError('Contact Phone number is required.');
-      return;
-    }
-
-    if (!editForm.planId) {
-      showError('Please select a Subscription Plan.');
+    const trimmedPhone = editForm.phone.trim();
+    if (trimmedPhone && trimmedPhone.replace(/\D/g, '').length < 10) {
+      showError('Contact Phone number must contain at least 10 digits.');
       return;
     }
 
@@ -365,8 +362,8 @@ export default function MediScan() {
         description: editForm.description ? editForm.description.trim() : '',
         orgType: editForm.orgType,
         businessType: editForm.businessType,
-        phone: editForm.phone.trim(),
-        planId: editForm.planId,
+        ...(trimmedPhone ? { phone: trimmedPhone } : {}),
+        ...(editForm.planId ? { planId: editForm.planId } : {}),
       };
 
       await updateOrgMutation.mutateAsync({ orgName, payload });
@@ -516,20 +513,21 @@ export default function MediScan() {
           <Skeleton height="2rem" />
         </div>
       ) : filteredOrgs.length > 0 ? (
+        <>
         <div className="table-container">
           <table className="table">
             <thead>
               <tr>
                 <th>Organization / Slug</th>
-                <th>Contact</th>
+                <th>Email</th>
+                <th>Phone Number</th>
                 <th>Subscription Plan</th>
                 <th>Validity Period</th>
-                <th>Status</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredOrgs.map((org) => (
+              {paginatedOrgs.map((org) => (
                 <tr key={org.id || org.doctorWebName}>
                   <td>
                     <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{org.doctorWebName || org.name}</div>
@@ -537,13 +535,24 @@ export default function MediScan() {
                       Type: {org.orgType || 'HOSPITAL'} &bull; {org.businessType || 'individual'}
                     </div>
                   </td>
-                  <td>
-                    <div style={{ fontSize: '0.8125rem', color: 'var(--text-primary)' }}>{org.email}</div>
-                    {org.phone && (
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                        {org.phone}
-                      </div>
-                    )}
+                  <td style={{ maxWidth: '240px' }}>
+                    <div
+                      title={org.email || ''}
+                      style={{
+                        fontSize: '0.8125rem',
+                        color: 'var(--text-primary)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {org.email || '—'}
+                    </div>
+                  </td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', fontFamily: 'monospace' }}>
+                      {org.phone || '—'}
+                    </div>
                   </td>
                   <td>
                     <div style={{ fontWeight: 500, color: 'var(--teal-primary)' }}>
@@ -555,70 +564,56 @@ export default function MediScan() {
                       </div>
                     )}
                   </td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
                       {org.validUntil || 'Active'}
                     </div>
                   </td>
-                  <td>
-                    <Badge variant={(org.status === 'ACTIVE' || org.enabled === true) ? 'success' : 'neutral'}>
-                      {(org.status === 'ACTIVE' || org.enabled === true) ? 'ACTIVE' : 'INACTIVE'}
-                    </Badge>
-                  </td>
                   <td style={{ textAlign: 'right' }}>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => handleOpenDetailModal(org)}
-                        title="View Details"
-                        style={{ padding: '0.375rem 0.5rem' }}
-                      >
-                        <Eye size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => handleToggleStatus(org)}
-                        title={(org.status === 'ACTIVE' || org.enabled === true) ? 'Deactivate Organization' : 'Activate Organization'}
-                        style={{
-                          padding: '0.375rem 0.5rem',
-                          color: (org.status === 'ACTIVE' || org.enabled === true) ? '#d97706' : '#059669',
-                        }}
-                        disabled={isSubmitting}
-                      >
-                        {(org.status === 'ACTIVE' || org.enabled === true) ? <XCircle size={14} /> : <CheckCircle2 size={14} />}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => handleOpenAssignPlanModal(org)}
-                        title="Assign / Renew Plan"
-                        style={{ padding: '0.375rem 0.5rem' }}
-                      >
-                        <CreditCard size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => handleOpenEditModal(org)}
-                        title="Edit Organization"
-                        style={{ padding: '0.375rem 0.5rem' }}
-                      >
-                        <Edit size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-sm"
-                        style={{ color: '#ef4444', borderColor: '#fca5a5', padding: '0.375rem 0.5rem' }}
-                        onClick={() => {
-                          setDeletingOrg(org);
-                          setDeleteConfirmationText('');
-                        }}
-                        title="Delete Organization"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      <Tooltip content="View Details">
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleOpenDetailModal(org)}
+                          style={{ padding: '0.375rem 0.5rem' }}
+                        >
+                          <Eye size={14} />
+                        </button>
+                      </Tooltip>
+                      <Tooltip content="Assign / Renew Plan">
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleOpenAssignPlanModal(org)}
+                          style={{ padding: '0.375rem 0.5rem' }}
+                        >
+                          <CreditCard size={14} />
+                        </button>
+                      </Tooltip>
+                      <Tooltip content="Edit Organization">
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleOpenEditModal(org)}
+                          style={{ padding: '0.375rem 0.5rem' }}
+                        >
+                          <Edit size={14} />
+                        </button>
+                      </Tooltip>
+                      <Tooltip content="Delete Organization">
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          style={{ color: '#ef4444', borderColor: '#fca5a5', padding: '0.375rem 0.5rem' }}
+                          onClick={() => {
+                            setDeletingOrg(org);
+                            setDeleteConfirmationText('');
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </Tooltip>
                     </div>
                   </td>
                 </tr>
@@ -626,6 +621,13 @@ export default function MediScan() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredOrgs.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setCurrentPage}
+        />
+        </>
       ) : (
         /* Empty / Integration Pending State */
         <div
@@ -1011,20 +1013,20 @@ export default function MediScan() {
         <div style={{ fontSize: '0.875rem' }}>
           <div
             style={{
-              backgroundColor: '#fff1f2',
-              border: '1px solid #fecdd3',
+              backgroundColor: 'var(--status-danger-bg)',
+              border: '1px solid var(--status-danger-border)',
               borderRadius: '8px',
               padding: '0.75rem 1rem',
-              color: '#9f1239',
+              color: 'var(--status-danger-text)',
               marginBottom: '1rem',
             }}
           >
             ⚠️ <strong>Destructive Action:</strong> Deleting an organization in MediScan permanently removes all its users, appointments, transactions, and linked tenant data. This action cannot be undone.
           </div>
 
-          <p style={{ marginBottom: '0.75rem', color: '#334155' }}>
+          <p style={{ marginBottom: '0.75rem', color: 'var(--text-secondary)' }}>
             To confirm deletion, please type the organization web name{' '}
-            <strong>{deletingOrg?.doctorWebName || deletingOrg?.name}</strong> below:
+            <strong style={{ color: 'var(--text-primary)' }}>{deletingOrg?.doctorWebName || deletingOrg?.name}</strong> below:
           </p>
 
           <input
@@ -1074,8 +1076,9 @@ export default function MediScan() {
         }
       >
         <div style={{ marginBottom: '1.25rem' }}>
-          <p style={{ margin: 0, fontSize: '0.875rem', color: '#475569', fontWeight: 500 }}>
-            Are you sure you want to edit this organization?
+          <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+            Update organization details for{' '}
+            <strong style={{ color: 'var(--text-primary)' }}>{editingOrg?.doctorWebName || editingOrg?.name}</strong>.
           </p>
         </div>
 
@@ -1084,11 +1087,11 @@ export default function MediScan() {
             style={{
               padding: '0.5rem 0.75rem',
               marginBottom: '1rem',
-              backgroundColor: '#f8fafc',
-              border: '1px solid #e2e8f0',
+              backgroundColor: 'var(--bg-surface-alt)',
+              border: '1px solid var(--border-default)',
               borderRadius: '6px',
               fontSize: '0.8125rem',
-              color: '#64748b',
+              color: 'var(--text-secondary)',
               display: 'flex',
               alignItems: 'center',
               gap: '0.5rem',
@@ -1134,7 +1137,7 @@ export default function MediScan() {
               value={editForm.doctorWebName}
               readOnly
               disabled
-              style={{ backgroundColor: '#f1f5f9', cursor: 'not-allowed', color: '#64748b' }}
+              style={{ backgroundColor: 'var(--bg-surface-alt)', cursor: 'not-allowed', color: 'var(--text-secondary)' }}
             />
             <div className="form-help">This field cannot be changed.</div>
           </div>

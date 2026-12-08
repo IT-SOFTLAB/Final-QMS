@@ -32,12 +32,12 @@ import { formatPlanDuration } from '../utils/subscriptionCalculator';
 import Skeleton from '../components/common/Skeleton';
 import Badge from '../components/common/Badge';
 import Modal from '../components/common/Modal';
+import Tooltip from '../components/common/Tooltip';
 
 export default function SubscriptionPlans() {
   const { showSuccess, showError } = useToast();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [productFilter, setProductFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
   // Queries
@@ -82,18 +82,13 @@ export default function SubscriptionPlans() {
       if (!plan) return false;
       const name = plan.name || '';
       const desc = plan.description || '';
-      const matchesSearch =
+      return (
+        !searchQuery ||
         name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        desc.toLowerCase().includes(searchQuery.toLowerCase());
-
-      const matchesProduct =
-        productFilter === 'ALL' ||
-        (productFilter === 'COMMON' && (!plan.product || plan.product === 'COMMON')) ||
-        (productFilter === 'ORDEREASY' && plan.product === 'ORDEREASY');
-
-      return matchesSearch && matchesProduct;
+        desc.toLowerCase().includes(searchQuery.toLowerCase())
+      );
     });
-  }, [plans, searchQuery, productFilter]);
+  }, [plans, searchQuery]);
 
   // Open Create Form
   const handleOpenCreate = () => {
@@ -488,21 +483,7 @@ export default function SubscriptionPlans() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: '#64748b' }}>
-            <span>Product:</span>
-          </div>
-          <select
-            className="form-select"
-            style={{ width: 'auto', padding: '0.5rem 2rem 0.5rem 0.75rem' }}
-            value={productFilter}
-            onChange={(e) => setProductFilter(e.target.value)}
-          >
-            <option value="ALL">All Products (MediScan • RedCarpet • OrderEasy)</option>
-            <option value="COMMON">Common Plans</option>
-            <option value="ORDEREASY">OrderEasy Plans</option>
-          </select>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: '#64748b', marginLeft: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
             <Filter size={15} />
             <span>Status:</span>
           </div>
@@ -621,10 +602,8 @@ export default function SubscriptionPlans() {
                     {plan.name}
                   </h3>
                   <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                    {plan.product === 'ORDEREASY' ? (
+                    {plan.product === 'ORDEREASY' && (
                       <Badge variant="warning">OrderEasy</Badge>
-                    ) : (
-                      <Badge variant="info">All Products (MediScan • RedCarpet • OrderEasy)</Badge>
                     )}
                     <Badge variant={plan.status === 'Active' ? 'success' : 'neutral'}>
                       {plan.status === 'Active' ? 'Active' : 'Inactive'}
@@ -732,62 +711,65 @@ export default function SubscriptionPlans() {
               >
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                   {/* Edit Button */}
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => handleOpenEdit(plan)}
-                    title="Edit Plan"
-                  >
-                    <Edit size={13} />
-                    Edit
-                  </button>
+                  <Tooltip content="Edit Plan">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => handleOpenEdit(plan)}
+                    >
+                      <Edit size={13} />
+                      Edit
+                    </button>
+                  </Tooltip>
 
                   {/* Activate / Deactivate Toggle Button */}
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => handleToggleStatus(plan)}
-                    disabled={togglingPlanId === plan.id}
-                    title={plan.status === 'Active' ? 'Deactivate Plan' : 'Activate Plan'}
-                    style={{
-                      opacity: togglingPlanId === plan.id ? 0.7 : 1,
-                      cursor: togglingPlanId === plan.id ? 'not-allowed' : 'pointer',
-                    }}
-                  >
-                    {togglingPlanId === plan.id ? (
-                      <>
-                        <Loader2 size={13} className="spinner" />
-                        <span>Updating...</span>
-                      </>
-                    ) : plan.status === 'Active' ? (
-                      <>
-                        <XCircle size={13} color="#dc2626" />
-                        Deactivate
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 size={13} color="#16a34a" />
-                        Activate
-                      </>
-                    )}
-                  </button>
+                  <Tooltip content={plan.status === 'Active' ? 'Deactivate Plan' : 'Activate Plan'}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => handleToggleStatus(plan)}
+                      disabled={togglingPlanId === plan.id}
+                      style={{
+                        opacity: togglingPlanId === plan.id ? 0.7 : 1,
+                        cursor: togglingPlanId === plan.id ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {togglingPlanId === plan.id ? (
+                        <>
+                          <Loader2 size={13} className="spinner" />
+                          <span>Updating...</span>
+                        </>
+                      ) : plan.status === 'Active' ? (
+                        <>
+                          <XCircle size={13} color="#dc2626" />
+                          Deactivate
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 size={13} color="#16a34a" />
+                          Activate
+                        </>
+                      )}
+                    </button>
+                  </Tooltip>
                 </div>
 
                 {/* Delete Button */}
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  style={{
-                    color: '#dc2626',
-                    backgroundColor: 'transparent',
-                    border: '1px solid #fecaca',
-                    padding: '0.35rem 0.65rem',
-                  }}
-                  onClick={() => setDeletingPlan(plan)}
-                  title="Delete Plan"
-                >
-                  <Trash2 size={13} />
-                </button>
+                <Tooltip content="Delete Plan">
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{
+                      color: '#dc2626',
+                      backgroundColor: 'transparent',
+                      border: '1px solid #fecaca',
+                      padding: '0.35rem 0.65rem',
+                    }}
+                    onClick={() => setDeletingPlan(plan)}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </Tooltip>
               </div>
             </div>
           ))}

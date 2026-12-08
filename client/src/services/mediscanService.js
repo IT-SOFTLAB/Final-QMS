@@ -73,17 +73,6 @@ export const mediscanService = {
   },
 
   /**
-   * Toggle organization active/inactive status
-   */
-  async toggleOrganizationStatus(orgName, enabled) {
-    const res = await apiRequest(`/mediscan/organizations/${encodeURIComponent(orgName)}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ enabled }),
-    });
-    return res.data;
-  },
-
-  /**
    * Assign or renew a subscription plan for an organization
    */
   async assignSubscription(orgName, planId) {

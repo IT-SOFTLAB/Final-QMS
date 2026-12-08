@@ -271,8 +271,11 @@ class MediScanService {
         err.statusCode = 401;
         throw err;
       }
+      const requiredPerms = Array.isArray(options.permissions) && options.permissions.length > 0
+        ? options.permissions
+        : ['orgs:create', 'orgs:read', 'orgs:update'];
       authHeaders = {
-        ...getServiceAuthHeader('mediscan', ['orgs:create', 'orgs:read', 'orgs:update']),
+        ...getServiceAuthHeader('mediscan', requiredPerms),
         'x-qms-integration-key': env.INTERNAL_SERVICE_SECRET,
       };
     }
@@ -413,6 +416,7 @@ class MediScanService {
         name: org.doctorWebName,
         doctorWebName: org.doctorWebName,
         email: org.orgEmail,
+        phone: org.phone || '',
         planName: org.plan || 'Standard Plan',
         planId: org.planId,
         serviceStartDate: org.serviceStartDate,
@@ -531,11 +535,26 @@ class MediScanService {
   }
 
   /**
+   * PATCH /api/main/org/o/:orgName/status
+   */
+  async updateOrganizationStatus(orgName, enabled) {
+    if (typeof enabled !== 'boolean') {
+      throw new Error('Organization status must be a boolean (enabled: true | false).');
+    }
+    return await this.requestWithRetry(`/org/o/${encodeURIComponent(orgName)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ enabled }),
+      permissions: ['orgs:update'],
+    }, true, 2);
+  }
+
+  /**
    * DELETE /api/main/org/o/:orgName
    */
   async deleteOrganization(orgName) {
     return await this.requestWithRetry(`/org/o/${encodeURIComponent(orgName)}`, {
       method: 'DELETE',
+      permissions: ['orgs:delete'],
     }, true, 2);
   }
 

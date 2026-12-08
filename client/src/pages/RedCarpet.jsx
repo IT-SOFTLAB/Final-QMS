@@ -43,6 +43,10 @@ import { useToast } from '../context/ToastContext';
 import Skeleton from '../components/common/Skeleton';
 import Badge from '../components/common/Badge';
 import Modal from '../components/common/Modal';
+import Pagination from '../components/common/Pagination';
+import Tooltip from '../components/common/Tooltip';
+
+const PAGE_SIZE = 8;
 
 export default function RedCarpet() {
   const { showSuccess, showError } = useToast();
@@ -72,6 +76,7 @@ export default function RedCarpet() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Modals state
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -139,6 +144,23 @@ export default function RedCarpet() {
       return matchesSearch && matchesStatus;
     });
   }, [organizations, searchQuery, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrgs.length / PAGE_SIZE));
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedOrgs = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredOrgs.slice(start, start + PAGE_SIZE);
+  }, [filteredOrgs, currentPage]);
 
   // Handle Create Submit
   const handleCreateSubmit = async (e) => {
@@ -480,6 +502,7 @@ export default function RedCarpet() {
           <Skeleton height="2rem" />
         </div>
       ) : filteredOrgs.length > 0 ? (
+        <>
         <div className="table-container">
           <table className="table">
             <thead>
@@ -494,7 +517,7 @@ export default function RedCarpet() {
               </tr>
             </thead>
             <tbody>
-              {filteredOrgs.map((org) => {
+              {paginatedOrgs.map((org) => {
                 const orgId = org.id || org._id;
                 const orgTitle = org.title || org.businessName;
                 const planTier = org.subscriptionTier || (org.plan?.tier ? org.plan.tier.toUpperCase() : 'STARTER');
@@ -544,58 +567,63 @@ export default function RedCarpet() {
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => handleOpenDetailModal(org)}
-                          title="View Details"
-                          style={{ padding: '0.375rem 0.5rem' }}
-                        >
-                          <Eye size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => handleToggleStatus(org)}
-                          title={(org.status === 'ACTIVE' || org.subscriptionStatus === 'ACTIVE' || org.enabled === true) ? 'Deactivate Business' : 'Activate Business'}
-                          style={{
-                            padding: '0.375rem 0.5rem',
-                            color: (org.status === 'ACTIVE' || org.subscriptionStatus === 'ACTIVE' || org.enabled === true) ? '#d97706' : '#059669',
-                          }}
-                          disabled={isSubmitting}
-                        >
-                          {(org.status === 'ACTIVE' || org.subscriptionStatus === 'ACTIVE' || org.enabled === true) ? <XCircle size={14} /> : <CheckCircle2 size={14} />}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => handleOpenAssignPlanModal(org)}
-                          title="Assign / Renew Plan"
-                          style={{ padding: '0.375rem 0.5rem' }}
-                        >
-                          <CreditCard size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => handleOpenEditModal(org)}
-                          title="Edit Organization"
-                          style={{ padding: '0.375rem 0.5rem' }}
-                        >
-                          <Edit size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          style={{ color: '#ef4444', borderColor: '#fca5a5', padding: '0.375rem 0.5rem' }}
-                          onClick={() => {
-                            setDeletingOrg(org);
-                            setDeleteConfirmationText('');
-                          }}
-                          title="Delete Organization"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        <Tooltip content="View Details">
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleOpenDetailModal(org)}
+                            style={{ padding: '0.375rem 0.5rem' }}
+                          >
+                            <Eye size={14} />
+                          </button>
+                        </Tooltip>
+                        <Tooltip content={(org.status === 'ACTIVE' || org.subscriptionStatus === 'ACTIVE' || org.enabled === true) ? 'Deactivate Business' : 'Activate Business'}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleToggleStatus(org)}
+                            style={{
+                              padding: '0.375rem 0.5rem',
+                              color: (org.status === 'ACTIVE' || org.subscriptionStatus === 'ACTIVE' || org.enabled === true) ? '#d97706' : '#059669',
+                            }}
+                            disabled={isSubmitting}
+                          >
+                            {(org.status === 'ACTIVE' || org.subscriptionStatus === 'ACTIVE' || org.enabled === true) ? <XCircle size={14} /> : <CheckCircle2 size={14} />}
+                          </button>
+                        </Tooltip>
+                        <Tooltip content="Assign / Renew Plan">
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleOpenAssignPlanModal(org)}
+                            style={{ padding: '0.375rem 0.5rem' }}
+                          >
+                            <CreditCard size={14} />
+                          </button>
+                        </Tooltip>
+                        <Tooltip content="Edit Organization">
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleOpenEditModal(org)}
+                            style={{ padding: '0.375rem 0.5rem' }}
+                          >
+                            <Edit size={14} />
+                          </button>
+                        </Tooltip>
+                        <Tooltip content="Delete Organization">
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            style={{ color: '#ef4444', borderColor: '#fca5a5', padding: '0.375rem 0.5rem' }}
+                            onClick={() => {
+                              setDeletingOrg(org);
+                              setDeleteConfirmationText('');
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </Tooltip>
                       </div>
                     </td>
                   </tr>
@@ -604,6 +632,13 @@ export default function RedCarpet() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredOrgs.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setCurrentPage}
+        />
+        </>
       ) : (
         /* Empty / Integration Pending State */
         <div

@@ -1,0 +1,374 @@
+/* ==============================================================================
+   QMS Portal Loader — Enterprise SaaS Midnight Teal Loading Experience
+   Supports Dark & Light Themes, Multi-Ring Orbitals & Reduced Motion
+   ============================================================================== */
+
+.qms-loader-screen {
+  --loader-bg: #F2F6F7;
+  --loader-orb-1: rgba(23, 107, 112, 0.12);
+  --loader-orb-2: rgba(121, 184, 179, 0.18);
+  --loader-emblem-bg: #FFFFFF;
+  --loader-emblem-border: rgba(23, 107, 112, 0.22);
+  --loader-emblem-shadow: 0 16px 36px -8px rgba(18, 60, 67, 0.18), 0 0 28px rgba(23, 107, 112, 0.14);
+  --loader-glow: rgba(23, 107, 112, 0.22);
+  --loader-ring-1: #176B70;
+  --loader-ring-2: #79B8B3;
+  --loader-ring-track: rgba(23, 107, 112, 0.12);
+  --loader-title: #12292D;
+  --loader-text: #1C3034;
+  --loader-subtext: #536B6F;
+  --loader-bar-track: rgba(23, 107, 112, 0.14);
+  --loader-bar-fill: linear-gradient(90deg, transparent 0%, #176B70 45%, #79B8B3 75%, transparent 100%);
+
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background-color: var(--loader-bg);
+  color: var(--loader-text);
+  overflow: hidden;
+  animation: qmsLoaderFadeIn 0.28s ease-out both;
+}
+
+.qms-loader-screen[data-loader-theme='dark'] {
+  --loader-bg: #061619;
+  --loader-orb-1: rgba(23, 107, 112, 0.28);
+  --loader-orb-2: rgba(94, 234, 212, 0.14);
+  --loader-emblem-bg: linear-gradient(145deg, #0E2F36 0%, #092025 100%);
+  --loader-emblem-border: rgba(121, 184, 179, 0.34);
+  --loader-emblem-shadow: 0 20px 44px -8px rgba(0, 0, 0, 0.65), 0 0 36px rgba(94, 234, 212, 0.18);
+  --loader-glow: rgba(121, 184, 179, 0.32);
+  --loader-ring-1: #79B8B3;
+  --loader-ring-2: #5EEAD4;
+  --loader-ring-track: rgba(121, 184, 179, 0.14);
+  --loader-title: #FFFFFF;
+  --loader-text: #E6F2F2;
+  --loader-subtext: #9AB9BC;
+  --loader-bar-track: rgba(121, 184, 179, 0.16);
+  --loader-bar-fill: linear-gradient(90deg, transparent 0%, #5EEAD4 45%, #79B8B3 75%, transparent 100%);
+
+  color-scheme: dark;
+}
+
+/* Ambient Background */
+.qms-loader-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.qms-loader-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  will-change: transform;
+}
+
+.qms-loader-orb-1 {
+  width: 440px;
+  height: 440px;
+  top: -120px;
+  left: -100px;
+  background: radial-gradient(circle, var(--loader-orb-1) 0%, transparent 70%);
+  animation: qmsOrbDrift1 14s ease-in-out infinite;
+}
+
+.qms-loader-orb-2 {
+  width: 400px;
+  height: 400px;
+  bottom: -120px;
+  right: -100px;
+  background: radial-gradient(circle, var(--loader-orb-2) 0%, transparent 70%);
+  animation: qmsOrbDrift2 18s ease-in-out infinite;
+}
+
+.qms-loader-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(121, 184, 179, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(121, 184, 179, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.55) 0%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.55) 0%, transparent 72%);
+}
+
+/* Center Stack */
+.qms-loader-center {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 360px;
+  width: 100%;
+}
+
+/* Multi-Ring Orbital Assembly */
+.qms-loader-orbital {
+  position: relative;
+  width: 136px;
+  height: 136px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.75rem;
+}
+
+.qms-loader-halo {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--loader-glow) 0%, transparent 70%);
+  animation: qmsHaloPulse 2.8s ease-in-out infinite;
+}
+
+.qms-loader-ring {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+/* Outer segmented/arc ring */
+.qms-loader-ring-outer {
+  inset: 0;
+  border: 2px solid var(--loader-ring-track);
+  border-top-color: var(--loader-ring-1);
+  border-right-color: var(--loader-ring-2);
+  animation: qmsSpinCW 2.2s cubic-bezier(0.55, 0.25, 0.45, 0.75) infinite;
+}
+
+/* Middle counter-rotating dashed orbital */
+.qms-loader-ring-mid {
+  inset: 11px;
+  border: 1.5px dashed transparent;
+  border-top-color: var(--loader-ring-2);
+  border-bottom-color: var(--loader-ring-1);
+  opacity: 0.85;
+  animation: qmsSpinCCW 3.4s linear infinite;
+}
+
+/* Inner subtle pulse ring */
+.qms-loader-ring-inner {
+  inset: 22px;
+  border: 1.5px solid var(--loader-ring-track);
+  border-left-color: var(--loader-ring-2);
+  animation: qmsSpinCW 1.6s linear infinite;
+}
+
+/* Central QMS Brand Emblem */
+.qms-loader-emblem {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 22px;
+  background: var(--loader-emblem-bg);
+  border: 1px solid var(--loader-emblem-border);
+  box-shadow: var(--loader-emblem-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  animation: qmsEmblemFloat 3.2s ease-in-out infinite;
+}
+
+.qms-loader-wordmark {
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--loader-title);
+  line-height: 1;
+}
+
+/* Typography & Animated Dots */
+.qms-loader-message {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--loader-text);
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  margin-bottom: 0.4rem;
+}
+
+.qms-loader-dots {
+  display: inline-flex;
+  margin-left: 2px;
+}
+
+.qms-loader-dots span {
+  animation: qmsDotPulse 1.4s infinite both;
+}
+
+.qms-loader-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.qms-loader-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.qms-loader-caption {
+  font-size: 0.8125rem;
+  color: var(--loader-subtext);
+  margin-bottom: 1.25rem;
+}
+
+/* Indeterminate Progress Bar */
+.qms-loader-progress-track {
+  width: 196px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: var(--loader-bar-track);
+  overflow: hidden;
+  position: relative;
+}
+
+.qms-loader-progress-bar {
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  border-radius: 9999px;
+  background: var(--loader-bar-fill);
+  animation: qmsProgressSweep 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+/* Keyframes */
+@keyframes qmsLoaderFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes qmsSpinCW {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes qmsSpinCCW {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes qmsHaloPulse {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes qmsEmblemFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes qmsDotPulse {
+  0%, 80%, 100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@keyframes qmsProgressSweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(210%);
+  }
+}
+
+@keyframes qmsOrbDrift1 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(28px, 22px) scale(1.05);
+  }
+}
+
+@keyframes qmsOrbDrift2 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-26px, -20px) scale(1.06);
+  }
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .qms-loader-screen,
+  .qms-loader-orb,
+  .qms-loader-halo,
+  .qms-loader-ring,
+  .qms-loader-emblem,
+  .qms-loader-dots span,
+  .qms-loader-progress-bar {
+    animation: none !important;
+  }
+
+  .qms-loader-progress-bar {
+    width: 100%;
+    transform: none;
+    opacity: 0.65;
+  }
+}
+
+/* Responsive Adjustments */
+@media (max-width: 480px) {
+  .qms-loader-orbital {
+    width: 118px;
+    height: 118px;
+    margin-bottom: 1.375rem;
+  }
+
+  .qms-loader-emblem {
+    width: 66px;
+    height: 66px;
+    border-radius: 18px;
+  }
+
+  .qms-loader-wordmark {
+    font-size: 1rem;
+  }
+
+  .qms-loader-message {
+    font-size: 0.9375rem;
+  }
+
+  .qms-loader-progress-track {
+    width: 168px;
+  }
+}
+

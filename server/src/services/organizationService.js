@@ -479,19 +479,9 @@ class OrganizationService {
     const resolvedEmail = (email || orgEmail || '').trim().toLowerCase();
     const resolvedPhone = phone ? this.normalizePhoneNumber(phone) : undefined;
 
-    // 1. If plan is updated, fetch plan and recalculate expiry
+    // 1. If plan is explicitly changed, fetch plan and recalculate expiry
     let targetPlan = null;
     let newEndDate = null;
-    if (planId) {
-      targetPlan = await withDbRetry((client) =>
-        client.subscriptionPlan.findUnique({
-          where: { id: planId },
-        })
-      );
-      if (targetPlan) {
-        newEndDate = calculateSubscriptionEndDate(new Date(), targetPlan.validityDuration, targetPlan.billingPeriodUnit);
-      }
-    }
 
     // Lookup Central Registry
     let existing = await withDbRetry((client) =>
@@ -516,7 +506,20 @@ class OrganizationService {
       );
     }
 
-    const downstreamTargetId = existing?.remoteOrgId || cleanSlug;
+    if (planId && (!existing || planId !== existing.currentPlanId)) {
+      targetPlan = await withDbRetry((client) =>
+        client.subscriptionPlan.findUnique({
+          where: { id: planId },
+        })
+      );
+      if (targetPlan) {
+        newEndDate = calculateSubscriptionEndDate(new Date(), targetPlan.validityDuration, targetPlan.billingPeriodUnit);
+      }
+    }
+
+    const downstreamTargetId = prod === 'MEDISCAN'
+      ? (existing?.slug || cleanSlug)
+      : (existing?.remoteOrgId || cleanSlug);
 
     // 2. Dispatch update to downstream product
     let downstreamResult = null;
@@ -536,6 +539,9 @@ class OrganizationService {
         downstreamResult = await mediscanService.updateOrganization(downstreamTargetId, downstreamPayload);
       } catch (err) {
         console.warn(`[MediScan Downstream Update Warning]: ${err.message}`);
+        if (err.statusCode && err.statusCode !== 404) {
+          throw err;
+        }
       }
     } else if (prod === 'REDCARPET') {
       try {
@@ -630,17 +636,25 @@ class OrganizationService {
       );
     }
 
-    const downstreamTargetId = existing?.remoteOrgId || cleanSlug;
+    const downstreamTargetId = prod === 'MEDISCAN'
+      ? (existing?.slug || cleanSlug)
+      : (existing?.remoteOrgId || cleanSlug);
 
     // 1. Update Downstream Product
     let downstreamResult = null;
     if (prod === 'MEDISCAN') {
       try {
-        downstreamResult = await mediscanService.updateOrganization(downstreamTargetId, {
-          enabled: isEnabled,
-        });
+        downstreamResult = await mediscanService.updateOrganizationStatus(downstreamTargetId, isEnabled);
       } catch (err) {
+        const isConfirmedMissingOrg =
+          err.statusCode === 404 &&
+          typeof err.details?.error === 'string' &&
+          err.details.error.toLowerCase().includes('organization not found');
+
         console.warn(`[MediScan Downstream Status Toggle Warning]: ${err.message}`);
+        if (!isConfirmedMissingOrg) {
+          throw err;
+        }
       }
     } else if (prod === 'REDCARPET') {
       try {
@@ -1077,15 +1091,27 @@ class OrganizationService {
       })
     );
 
-    const downstreamTargetId = centralOrg?.remoteOrgId || centralOrg?.slug || cleanId;
+    const downstreamTargetId = prod === 'MEDISCAN'
+      ? (centralOrg?.slug || cleanId)
+      : (centralOrg?.remoteOrgId || centralOrg?.slug || cleanId);
 
     // 2. Delete from Downstream Product
     let downstreamResult = null;
     if (prod === 'MEDISCAN') {
+      console.info(`[MediScan Delete] Dispatching downstream delete for slug '${downstreamTargetId}'.`);
       try {
         downstreamResult = await mediscanService.deleteOrganization(downstreamTargetId);
+        console.info(`[MediScan Delete] Downstream deletion succeeded for '${downstreamTargetId}'.`);
       } catch (err) {
-        console.warn(`[MediScan Downstream Delete Warning]: ${err.message}`);
+        const isConfirmedMissingOrg =
+          err.statusCode === 404 &&
+          typeof err.details?.error === 'string' &&
+          err.details.error.toLowerCase().includes('organization not found');
+
+        console.warn(`[MediScan Delete] Downstream error for '${downstreamTargetId}' (status=${err.statusCode || 'NETWORK'}): ${err.message}`);
+        if (!isConfirmedMissingOrg) {
+          throw err;
+        }
       }
     } else if (prod === 'REDCARPET') {
       try {
@@ -1181,6 +1207,7 @@ class OrganizationService {
         businessType: centralMatch?.businessType || remote.businessType || 'individual',
         description: centralMatch?.description || '',
         status: centralMatch ? centralMatch.status : remote.status,
+        enabled: (centralMatch ? centralMatch.status === 'ACTIVE' : remote.status === 'ACTIVE'),
         planName: centralMatch?.subscriptionPlan || remote.planName || 'Standard Medical',
         planId: centralMatch?.planId || remote.planId || null,
         planPrice: centralMatch?.planPrice !== undefined ? centralMatch.planPrice : remote.planPrice,
@@ -1437,13 +1464,30 @@ class OrganizationService {
         centralBySlug.get(slugKey) ||
         (rawPhoneDigits ? centralByPhone.get(rawPhoneDigits) : null);
 
-      const expDate = remote.expireAt ? new Date(remote.expireAt) : null;
+      const effectiveEndDate = centralMatch?.subscriptionEndDate || remote.expireAt || null;
+      const expDate = effectiveEndDate ? new Date(effectiveEndDate) : null;
       const now = new Date();
-      const isExpired = remote.isExpired !== undefined ? remote.isExpired : (expDate ? expDate <= now : false);
-      const daysRemaining =
-        remote.daysRemaining !== undefined
-          ? remote.daysRemaining
-          : (expDate ? Math.max(0, Math.ceil((expDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))) : 0);
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const expMidnight = expDate && !Number.isNaN(expDate.getTime())
+        ? new Date(expDate.getFullYear(), expDate.getMonth(), expDate.getDate())
+        : null;
+      const diffDays = expMidnight
+        ? Math.round((expMidnight.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24))
+        : null;
+      const isExpired = diffDays !== null
+        ? diffDays < 0
+        : Boolean(remote.isExpired);
+      const daysRemaining = diffDays !== null
+        ? Math.max(0, diffDays)
+        : (remote.daysRemaining !== undefined ? remote.daysRemaining : 0);
+
+      const resolvedPlanName =
+        centralMatch?.plan?.name ||
+        (centralMatch?.subscriptionPlan && centralMatch.subscriptionPlan !== 'Standard Plan' ? centralMatch.subscriptionPlan : null) ||
+        remote.plan?.name ||
+        remote.planName ||
+        centralMatch?.subscriptionPlan ||
+        null;
 
       const merged = {
         id: centralMatch?.id || remote.id || remoteId,
@@ -1458,12 +1502,12 @@ class OrganizationService {
         status: isExpired ? 'EXPIRED' : (centralMatch ? centralMatch.status : 'ACTIVE'),
         subscriptionStatus: isExpired ? 'EXPIRED' : (centralMatch ? centralMatch.status : 'ACTIVE'),
         enabled: (centralMatch?.status === 'ACTIVE' || !isExpired),
-        planName: centralMatch?.subscriptionPlan || remote.plan?.name || 'Standard Plan',
+        planName: resolvedPlanName,
         planId: centralMatch?.planId || remote.planId || null,
-        planPrice: centralMatch?.planPrice !== undefined ? centralMatch.planPrice : (Number(remote.plan?.price) || 0),
+        planPrice: centralMatch?.planPrice !== undefined ? centralMatch.planPrice : (remote.plan?.price !== undefined ? Number(remote.plan.price) : null),
         subscriptionStartDate: centralMatch?.subscriptionStartDate || null,
-        subscriptionEndDate: centralMatch?.subscriptionEndDate || remote.expireAt,
-        expireAt: remote.expireAt || centralMatch?.subscriptionEndDate,
+        subscriptionEndDate: effectiveEndDate,
+        expireAt: effectiveEndDate,
         daysRemaining,
         isExpired,
         outletsCount: remote.outletsCount || (Array.isArray(remote.outlets) ? remote.outlets.length : 1),
@@ -1482,15 +1526,27 @@ class OrganizationService {
     for (const org of centralResult.organizations) {
       const key = org.id.toLowerCase();
       if (!combinedMap.has(key)) {
+        const expDate = org.subscriptionEndDate ? new Date(org.subscriptionEndDate) : null;
+        const now = new Date();
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const expMidnight = expDate && !Number.isNaN(expDate.getTime())
+          ? new Date(expDate.getFullYear(), expDate.getMonth(), expDate.getDate())
+          : null;
+        const diffDays = expMidnight
+          ? Math.round((expMidnight.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24))
+          : null;
+
         combinedMap.set(key, {
           ...org,
           product: 'ORDEREASY',
           businessName: org.name,
           ownerName: org.name,
+          planName: org.plan?.name || org.subscriptionPlan || null,
           source: 'CENTRAL_REGISTRY',
           outletsCount: 1,
           isLocked: false,
-          daysRemaining: org.daysRemaining || 0,
+          isExpired: diffDays !== null ? diffDays < 0 : Boolean(org.isExpired),
+          daysRemaining: diffDays !== null ? Math.max(0, diffDays) : (org.daysRemaining || 0),
         });
       }
     }

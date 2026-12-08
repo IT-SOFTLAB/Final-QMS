@@ -1,11 +1,40 @@
 // ==============================================================================
-// Dashboard Navbar Component — Final QMS
-// Midnight Teal Themed Header
+// Dashboard Navbar Component — QMS
+// Enterprise Midnight Teal Topbar with Theme Toggle & Unified Profile Trigger
 // ==============================================================================
 
 import React from 'react';
-import { Menu, Shield } from 'lucide-react';
+import { Menu, ShieldCheck, Sun, Moon, ChevronRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import './Navbar.css';
+
+const ROUTE_META = {
+  dashboard: {
+    title: 'Super Admin Dashboard',
+    subtitle: 'Executive overview & tenant portal control',
+  },
+  mediscan: {
+    title: 'MediScan Management',
+    subtitle: 'Healthcare organizations & tenant licensing',
+  },
+  redcarpet: {
+    title: 'RedCarpet Management',
+    subtitle: 'Enterprise experience organizations & access',
+  },
+  ordereasy: {
+    title: 'OrderEasy Management',
+    subtitle: 'Restaurant & franchise ordering networks',
+  },
+  subscriptions: {
+    title: 'Subscription Plans',
+    subtitle: 'Global pricing tiers & plan configuration',
+  },
+  account: {
+    title: 'Account Settings',
+    subtitle: 'Super Admin profile & security preferences',
+  },
+};
 
 export default function Navbar({
   currentRoute,
@@ -14,23 +43,12 @@ export default function Navbar({
   onNavigate,
 }) {
   const { user } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const toggleMobile = onToggleMobileSidebar || onToggleSidebar;
 
-  const getRouteTitle = (route) => {
-    switch (route) {
-      case 'dashboard':
-        return 'Super Admin Dashboard';
-      case 'mediscan':
-        return 'MediScan Management Area';
-      case 'redcarpet':
-        return 'RedCarpet Management Area';
-      case 'subscriptions':
-        return 'Subscription Plans';
-      case 'account':
-        return 'Account Settings';
-      default:
-        return 'Dashboard';
-    }
+  const routeInfo = ROUTE_META[currentRoute] || {
+    title: 'Dashboard',
+    subtitle: 'QMS Central Administration',
   };
 
   const getInitials = (name) => {
@@ -41,22 +59,8 @@ export default function Navbar({
   };
 
   return (
-    <header
-      style={{
-        height: '64px',
-        backgroundColor: 'var(--navbar-bg)',
-        borderBottom: '1px solid var(--navbar-border)',
-        padding: '0 2rem',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        position: 'sticky',
-        top: 0,
-        zIndex: 50,
-        transition: 'background-color 0.2s ease, border-color 0.2s ease',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
+    <header className="qms-navbar">
+      <div className="qms-navbar-left">
         <button
           type="button"
           onClick={toggleMobile}
@@ -67,86 +71,40 @@ export default function Navbar({
           <Menu size={20} />
         </button>
 
-        <div style={{ minWidth: 0, overflow: 'hidden' }}>
-          <h1
-            className="navbar-title"
-            style={{
-              fontSize: '1.125rem',
-              fontWeight: 600,
-              color: 'var(--navbar-text)',
-              letterSpacing: '-0.01em',
-              lineHeight: 1.2,
-              margin: 0,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {getRouteTitle(currentRoute)}
-          </h1>
-          <div
-            className="navbar-subtitle"
-            style={{ fontSize: '0.75rem', color: 'var(--navbar-subtitle)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
-          >
-            QMS Central Admin &bull; Single Role Access
-          </div>
+        <span className="qms-navbar-brand-pill" aria-hidden="true">
+          <ShieldCheck size={13} />
+          QMS
+        </span>
+
+        <div className="qms-navbar-heading-group">
+          <h1 className="qms-navbar-title navbar-title">{routeInfo.title}</h1>
+          <div className="qms-navbar-subtitle navbar-subtitle">{routeInfo.subtitle}</div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
-        {/* Role Pill */}
-        <div
-          className="navbar-role-pill"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.375rem',
-            padding: '0.25rem 0.625rem',
-            borderRadius: '9999px',
-            backgroundColor: 'var(--status-info-bg)',
-            border: '1px solid var(--status-info-border)',
-            color: 'var(--status-info-text)',
-            fontSize: '0.75rem',
-            fontWeight: 600,
-          }}
-        >
-          <Shield size={13} />
-          Super Admin
-        </div>
-
-        {/* User Avatar & Name Button */}
+      <div className="qms-navbar-actions">
+        {/* Dark / Light Mode Toggle */}
         <button
           type="button"
-          onClick={() => onNavigate('account')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            background: 'transparent',
-            border: 'none',
-            padding: '0.25rem 0.375rem',
-            borderRadius: '8px',
-            cursor: 'pointer',
-          }}
-          title="Account Settings"
+          className="qms-theme-btn"
+          onClick={toggleTheme}
+          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          id="navbar-theme-toggle"
         >
-          <div
-            style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '50%',
-              backgroundColor: 'var(--teal-primary)',
-              color: '#ffffff',
-              fontWeight: 600,
-              fontSize: '0.75rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'hidden',
-              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.1)',
-              flexShrink: 0,
-            }}
-          >
+          {isDark ? <Sun size={15} /> : <Moon size={15} />}
+          <span className="qms-theme-label">{isDark ? 'Light' : 'Dark'}</span>
+        </button>
+
+        {/* Unified Super Admin Profile Trigger */}
+        <button
+          type="button"
+          className="qms-profile-btn"
+          onClick={() => onNavigate('account')}
+          title="Open Account Settings"
+          id="navbar-profile-btn"
+        >
+          <div className="qms-profile-avatar">
             {user?.avatarUrl ? (
               <img
                 src={user.avatarUrl}
@@ -157,12 +115,11 @@ export default function Navbar({
               getInitials(user?.name)
             )}
           </div>
-          <span
-            className="navbar-user-name"
-            style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--navbar-text)', whiteSpace: 'nowrap' }}
-          >
-            {user?.name || 'Super Admin'}
-          </span>
+          <div className="qms-profile-meta">
+            <span className="qms-profile-name">{user?.name || 'Super Administrator'}</span>
+            <span className="qms-profile-role">Super Admin</span>
+          </div>
+          <ChevronRight size={14} className="qms-profile-meta" style={{ color: 'var(--text-muted)', marginLeft: '2px' }} />
         </button>
       </div>
     </header>

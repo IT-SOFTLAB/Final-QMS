@@ -32,6 +32,7 @@ import {
   Store,
   ExternalLink,
 } from 'lucide-react';
+import './OrderEasy.css';
 import {
   useOrderEasyOrganizations,
   useCreateOrderEasyOrg,
@@ -46,6 +47,43 @@ import { formatPlanDuration } from '../utils/subscriptionCalculator';
 import Skeleton from '../components/common/Skeleton';
 import Badge from '../components/common/Badge';
 import Modal from '../components/common/Modal';
+import Pagination from '../components/common/Pagination';
+import Tooltip from '../components/common/Tooltip';
+
+const PAGE_SIZE = 8;
+
+function getSubscriptionDaysInfo(endDateValue, fallbackIsExpired, fallbackDaysRemaining) {
+  if (!endDateValue) {
+    return {
+      hasDate: false,
+      isExpired: Boolean(fallbackIsExpired),
+      expiresToday: false,
+      daysRemaining: typeof fallbackDaysRemaining === 'number' ? fallbackDaysRemaining : 0,
+    };
+  }
+
+  const expDate = new Date(endDateValue);
+  if (Number.isNaN(expDate.getTime())) {
+    return {
+      hasDate: false,
+      isExpired: Boolean(fallbackIsExpired),
+      expiresToday: false,
+      daysRemaining: typeof fallbackDaysRemaining === 'number' ? fallbackDaysRemaining : 0,
+    };
+  }
+
+  const now = new Date();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const expMidnight = new Date(expDate.getFullYear(), expDate.getMonth(), expDate.getDate());
+  const diffDays = Math.round((expMidnight.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24));
+
+  return {
+    hasDate: true,
+    isExpired: diffDays < 0,
+    expiresToday: diffDays === 0,
+    daysRemaining: Math.max(0, diffDays),
+  };
+}
 
 export default function OrderEasy({ onNavigate }) {
   const { showSuccess, showError } = useToast();
@@ -84,6 +122,7 @@ export default function OrderEasy({ onNavigate }) {
   // ----------------------------------------------------------------------------
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
 
   // ----------------------------------------------------------------------------
   // Modal & Form States
@@ -158,6 +197,23 @@ export default function OrderEasy({ onNavigate }) {
       return true;
     });
   }, [organizations, searchQuery, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrganizations.length / PAGE_SIZE));
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedOrganizations = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredOrganizations.slice(start, start + PAGE_SIZE);
+  }, [filteredOrganizations, currentPage]);
 
   // Handle Refresh
   const handleRefresh = async () => {
@@ -470,15 +526,13 @@ export default function OrderEasy({ onNavigate }) {
           </button>
         </div>
       ) : (
-        <div className="table-container" style={{ border: '1px solid var(--border-subtle)', borderRadius: '12px', overflow: 'hidden' }}>
-          <table className="table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <>
+        <div className="ordereasy-table-container">
+          <table className="ordereasy-table">
             <thead>
-              <tr style={{ backgroundColor: 'var(--bg-app)', borderBottom: '1px solid var(--border-subtle)' }}>
+              <tr>
                 <th style={{ padding: '0.85rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
                   Business / Franchise
-                </th>
-                <th style={{ padding: '0.85rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                  Admin / Owner
                 </th>
                 <th style={{ padding: '0.85rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
                   Contact Phone
@@ -507,13 +561,29 @@ export default function OrderEasy({ onNavigate }) {
               </tr>
             </thead>
             <tbody>
-              {filteredOrganizations.map((org) => {
+              {paginatedOrganizations.map((org) => {
                 const orgId = org.id || org._id || org.slug;
                 const orgName = org.name || org.businessName;
-                const isExp = Boolean(org.isExpired);
-                const daysRemaining = org.daysRemaining || 0;
+                const endDateValue = org.subscriptionEndDate || org.expireAt;
+                const daysInfo = getSubscriptionDaysInfo(endDateValue, org.isExpired, org.daysRemaining);
+                const isExp = daysInfo.isExpired;
                 const isLocked = Boolean(org.isLocked || org.adminUser?.isLocked);
                 const defaultOutlet = org.outlets?.[0];
+                const matchedPlan = org.planId ? activePlans.find((p) => p.id === org.planId) : null;
+                const resolvedPlanName =
+                  matchedPlan?.name ||
+                  org.plan?.name ||
+                  (org.planName && org.planName !== 'Standard Plan' ? org.planName : null) ||
+                  (org.subscriptionPlan && org.subscriptionPlan !== 'Standard Plan' ? org.subscriptionPlan : null) ||
+                  org.planName ||
+                  org.subscriptionPlan ||
+                  'No Plan Assigned';
+                const resolvedPlanPrice =
+                  matchedPlan?.price !== undefined
+                    ? matchedPlan.price
+                    : org.planPrice !== undefined && org.planPrice !== null
+                    ? org.planPrice
+                    : org.plan?.price;
 
                 return (
                   <tr
@@ -526,21 +596,6 @@ export default function OrderEasy({ onNavigate }) {
                       <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.9375rem' }}>
                         {orgName}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                        {org.slug && <span>Code: {org.slug}</span>}
-                        <span>•</span>
-                        <span>{org.outletsCount || 1} outlet(s)</span>
-                      </div>
-                    </td>
-
-                    {/* 2. Admin / Owner */}
-                    <td style={{ padding: '1rem', fontSize: '0.875rem', color: 'var(--text-primary)' }}>
-                      <div>{org.ownerName || org.adminUser?.name || 'Administrator'}</div>
-                      {org.adminUser?.username && (
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontFamily: 'monospace' }}>
-                          @{org.adminUser.username}
-                        </div>
-                      )}
                     </td>
 
                     {/* 3. Contact Phone */}
@@ -549,39 +604,45 @@ export default function OrderEasy({ onNavigate }) {
                     </td>
 
                     {/* 4. Email */}
-                    <td style={{ padding: '1rem', fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
-                      {org.email || '—'}
+                    <td style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
+                      <span className="ordereasy-email-cell" title={org.email || ''}>
+                        {org.email || '—'}
+                      </span>
                     </td>
 
                     {/* 5. Subscription Plan */}
                     <td style={{ padding: '1rem' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.8125rem', color: 'var(--teal-primary)' }}>
-                        {org.planName || 'Standard Plan'}
+                        {resolvedPlanName}
                       </div>
-                      {org.planPrice !== undefined && (
+                      {resolvedPlanPrice !== undefined && resolvedPlanPrice !== null && (
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                          ₹{Number(org.planPrice).toLocaleString('en-IN')}
+                          ₹{Number(resolvedPlanPrice).toLocaleString('en-IN')}
                         </div>
                       )}
                     </td>
 
                     {/* 6. Expiry Date */}
                     <td style={{ padding: '1rem', fontSize: '0.8125rem', color: isExp ? 'var(--status-danger-text)' : 'var(--text-secondary)' }}>
-                      {org.subscriptionEndDate
-                        ? new Date(org.subscriptionEndDate).toLocaleDateString()
-                        : org.expireAt
-                        ? new Date(org.expireAt).toLocaleDateString()
+                      {endDateValue
+                        ? new Date(endDateValue).toLocaleDateString()
                         : 'No active plan'}
                     </td>
 
                     {/* 7. Days Left */}
                     <td style={{ padding: '1rem', textAlign: 'center' }}>
-                      {isExp ? (
+                      {!daysInfo.hasDate && !daysInfo.isExpired ? (
+                        <Badge variant="neutral">—</Badge>
+                      ) : daysInfo.isExpired ? (
                         <Badge variant="danger">Expired</Badge>
-                      ) : daysRemaining <= 7 ? (
-                        <Badge variant="warning">{daysRemaining}d left</Badge>
+                      ) : daysInfo.expiresToday ? (
+                        <Badge variant="warning">Expires Today</Badge>
+                      ) : daysInfo.daysRemaining <= 7 ? (
+                        <Badge variant="warning">
+                          {daysInfo.daysRemaining} {daysInfo.daysRemaining === 1 ? 'day' : 'days'} left
+                        </Badge>
                       ) : (
-                        <Badge variant="success">{daysRemaining}d</Badge>
+                        <Badge variant="success">{daysInfo.daysRemaining} days left</Badge>
                       )}
                     </td>
 
@@ -599,24 +660,17 @@ export default function OrderEasy({ onNavigate }) {
 
                     {/* 9. Account Status */}
                     <td style={{ padding: '1rem', textAlign: 'center' }}>
-                      <div style={{ display: 'inline-flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'center' }}>
-                        {isLocked ? (
-                          <Badge variant="danger">
-                            <Lock size={11} style={{ marginRight: '3px' }} />
-                            Locked
-                          </Badge>
-                        ) : (
-                          <Badge variant="success">
-                            <Shield size={11} style={{ marginRight: '3px' }} />
-                            Active
-                          </Badge>
-                        )}
-                        {isExp ? (
-                          <Badge variant="danger">Expired</Badge>
-                        ) : (
-                          <Badge variant="neutral">Licensed</Badge>
-                        )}
-                      </div>
+                      {isLocked ? (
+                        <Badge variant="danger">
+                          <Lock size={11} style={{ marginRight: '3px' }} />
+                          Locked
+                        </Badge>
+                      ) : (
+                        <Badge variant="success">
+                          <Shield size={11} style={{ marginRight: '3px' }} />
+                          Active
+                        </Badge>
+                      )}
                     </td>
 
                     {/* 10. Actions */}
@@ -624,63 +678,68 @@ export default function OrderEasy({ onNavigate }) {
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         {/* Unlock Action if locked */}
                         {isLocked && (
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() => handleUnlockAccount(org)}
-                            title="Unlock Admin Account"
-                            style={{ backgroundColor: 'var(--status-danger-bg)', color: 'var(--status-danger-text)', padding: '6px' }}
-                          >
-                            <Unlock size={14} />
-                          </button>
+                          <Tooltip content="Unlock Admin Account">
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={() => handleUnlockAccount(org)}
+                              style={{ backgroundColor: 'var(--status-danger-bg)', color: 'var(--status-danger-text)', padding: '6px' }}
+                            >
+                              <Unlock size={14} />
+                            </button>
+                          </Tooltip>
                         )}
 
                         {/* Reset Credentials */}
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          onClick={() => handleOpenResetCreds(org)}
-                          title="Reset Admin Credentials"
-                          style={{ padding: '6px' }}
-                        >
-                          <KeyRound size={14} />
-                        </button>
+                        <Tooltip content="Reset Admin Credentials">
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => handleOpenResetCreds(org)}
+                            style={{ padding: '6px' }}
+                          >
+                            <KeyRound size={14} />
+                          </button>
+                        </Tooltip>
 
                         {/* Renew Plan */}
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          onClick={() => handleOpenRenewPlan(org)}
-                          title="Renew or Switch Subscription Plan"
-                          style={{ padding: '6px' }}
-                        >
-                          <CreditCard size={14} />
-                        </button>
+                        <Tooltip content="Renew or Switch Plan">
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => handleOpenRenewPlan(org)}
+                            style={{ padding: '6px' }}
+                          >
+                            <CreditCard size={14} />
+                          </button>
+                        </Tooltip>
 
                         {/* View Details */}
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          onClick={() => {
-                            setSelectedOrg(org);
-                            setIsDetailModalOpen(true);
-                          }}
-                          title="View Details"
-                          style={{ padding: '6px' }}
-                        >
-                          <Eye size={14} />
-                        </button>
+                        <Tooltip content="View Details">
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => {
+                              setSelectedOrg(org);
+                              setIsDetailModalOpen(true);
+                            }}
+                            style={{ padding: '6px' }}
+                          >
+                            <Eye size={14} />
+                          </button>
+                        </Tooltip>
 
                         {/* Delete Organization */}
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          onClick={() => setDeletingOrg(org)}
-                          title="Delete Organization"
-                          style={{ padding: '6px', color: 'var(--status-danger-text)' }}
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        <Tooltip content="Delete Organization">
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => setDeletingOrg(org)}
+                            style={{ padding: '6px', color: 'var(--status-danger-text)' }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </Tooltip>
                       </div>
                     </td>
                   </tr>
@@ -689,6 +748,13 @@ export default function OrderEasy({ onNavigate }) {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredOrganizations.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setCurrentPage}
+        />
+        </>
       )}
 
       {/* ==================================================================== */}
@@ -1076,17 +1142,6 @@ export default function OrderEasy({ onNavigate }) {
         maxWidth="500px"
       >
         <form onSubmit={handleSubmitRenewPlan} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div>
-            <label className="form-label">Current Plan</label>
-            <div style={{ padding: '0.625rem', backgroundColor: 'var(--bg-app)', borderRadius: '6px', fontSize: '0.875rem', fontWeight: 600 }}>
-              {selectedOrg?.planName || 'Standard Plan'} (Expires:{' '}
-              {selectedOrg?.subscriptionEndDate
-                ? new Date(selectedOrg.subscriptionEndDate).toLocaleDateString()
-                : 'Active'}
-              )
-            </div>
-          </div>
-
           <div>
             <label className="form-label">
               Select New Subscription Plan <span style={{ color: 'var(--status-danger-text)' }}>*</span>
