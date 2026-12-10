@@ -218,9 +218,17 @@ class OrganizationService {
 
     try {
       if (product === 'MEDISCAN') {
+        if (!resolvedPassword || resolvedPassword.length < 6) {
+          const err = new Error('Admin Password is required for MediScan organization creation (minimum 6 characters).');
+          err.statusCode = 400;
+          err.code = 'VALIDATION_ERROR';
+          throw err;
+        }
+
         const downstreamPayload = {
           doctorName: resolvedName,
           orgEmail: resolvedEmail,
+          adminPassword: resolvedPassword,
           doctorWebName: resolvedSlug,
           phone: resolvedPhone,
           description: description.slice(0, 20),
@@ -473,7 +481,17 @@ class OrganizationService {
       orgType,
       description,
       planId,
+      adminPassword,
+      password,
     } = updateData;
+
+    const resolvedPassword = adminPassword || password;
+    if (resolvedPassword && String(resolvedPassword).length < 6) {
+      const err = new Error('Admin Password must be at least 6 characters.');
+      err.statusCode = 400;
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
 
     const resolvedName = (name || doctorName || title || businessName || '').trim();
     const resolvedEmail = (email || orgEmail || '').trim().toLowerCase();
@@ -528,6 +546,7 @@ class OrganizationService {
         ...(resolvedName ? { doctorName: resolvedName } : {}),
         ...(resolvedEmail ? { orgEmail: resolvedEmail } : {}),
         ...(resolvedPhone ? { phone: resolvedPhone } : {}),
+        ...(resolvedPassword ? { adminPassword: String(resolvedPassword) } : {}),
         ...(description !== undefined ? { description: description.slice(0, 20) } : {}),
         ...(orgType ? { orgType } : {}),
         ...(businessType ? { businessType } : {}),
@@ -538,8 +557,12 @@ class OrganizationService {
       try {
         downstreamResult = await mediscanService.updateOrganization(downstreamTargetId, downstreamPayload);
       } catch (err) {
-        console.warn(`[MediScan Downstream Update Warning]: ${err.message}`);
-        if (err.statusCode && err.statusCode !== 404) {
+        console.error(`[MediScan Downstream Update Error]: ${err.message}`);
+        const isNotFound = err.statusCode === 404;
+        if (!isNotFound || resolvedPassword) {
+          if (!err.statusCode) {
+            err.statusCode = 502;
+          }
           throw err;
         }
       }

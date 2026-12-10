@@ -294,11 +294,26 @@ class MediScanService {
 
     try {
       const url = `${apiBase}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
-      const response = await fetch(url, {
-        ...options,
-        signal: controller.signal,
-        headers,
-      });
+      let response;
+      try {
+        response = await fetch(url, {
+          ...options,
+          signal: controller.signal,
+          headers,
+        });
+      } catch (fetchErr) {
+        // Fallback from localhost to 127.0.0.1 if Node resolves localhost to IPv6 ::1 while server listens on IPv4
+        if (url.includes('://localhost:') || url.includes('://localhost/')) {
+          const ipv4Url = url.replace('://localhost', '://127.0.0.1');
+          response = await fetch(ipv4Url, {
+            ...options,
+            signal: controller.signal,
+            headers,
+          });
+        } else {
+          throw fetchErr;
+        }
+      }
 
       clearTimeout(timeoutId);
 
@@ -335,6 +350,11 @@ class MediScanService {
         timeoutError.statusCode = 504;
         timeoutError.code = 'GATEWAY_TIMEOUT';
         throw timeoutError;
+      }
+      if (!err.statusCode) {
+        err.statusCode = 503;
+        err.code = err.code || 'MEDISCAN_UNREACHABLE';
+        err.message = `Unable to reach MediScan API at ${apiBase}: ${err.message}`;
       }
       throw err;
     }
@@ -484,6 +504,7 @@ class MediScanService {
       userLimit = 0,
       plan = 'STANDARD',
       planId,
+      adminPassword,
     } = payload;
 
     if (!doctorName || !doctorName.trim()) {
@@ -512,6 +533,7 @@ class MediScanService {
       enabled: Boolean(enabled),
       userLimit: Number(userLimit) || 0,
       plan: plan || 'STANDARD',
+      ...(adminPassword ? { adminPassword } : {}),
       ...(planId ? { planId } : {}),
       ...(serviceStartDate ? { serviceStartDate } : {}),
       ...(serviceEndDate ? { serviceEndDate } : {}),

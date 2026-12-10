@@ -22,6 +22,8 @@ import {
   Phone,
   Shield,
   Layers,
+  EyeOff,
+  Lock,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -85,6 +87,8 @@ export default function MediScan() {
   const [deletingOrg, setDeletingOrg] = useState(null);
   const [deleteConfirmationText, setDeleteConfirmationText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showCreatePassword, setShowCreatePassword] = useState(false);
+  const [showEditPassword, setShowEditPassword] = useState(false);
 
   // Form states
   const initialEditForm = {
@@ -96,6 +100,7 @@ export default function MediScan() {
     businessType: 'private_limited',
     planId: '',
     phone: '',
+    adminPassword: '',
   };
   const [editForm, setEditForm] = useState(initialEditForm);
 
@@ -103,6 +108,7 @@ export default function MediScan() {
   const initialOrgForm = {
     doctorName: '',
     orgEmail: '',
+    adminPassword: '',
     doctorWebName: '',
     phone: '',
     planId: '',
@@ -176,7 +182,12 @@ export default function MediScan() {
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
     if (!newOrgForm.doctorName.trim() || !newOrgForm.orgEmail.trim() || !newOrgForm.phone.trim()) {
-      showError('Please provide Doctor/Admin Name, Contact Email, and Phone Number.');
+      showError('Please provide Doctor/Admin Name, Admin Email, and Phone Number.');
+      return;
+    }
+
+    if (!newOrgForm.adminPassword || newOrgForm.adminPassword.length < 6) {
+      showError('Admin Password is required and must be at least 6 characters.');
       return;
     }
 
@@ -354,6 +365,11 @@ export default function MediScan() {
       return;
     }
 
+    if (editForm.adminPassword && editForm.adminPassword.length < 6) {
+      showError('New Admin Password must be at least 6 characters.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const payload = {
@@ -364,6 +380,7 @@ export default function MediScan() {
         businessType: editForm.businessType,
         ...(trimmedPhone ? { phone: trimmedPhone } : {}),
         ...(editForm.planId ? { planId: editForm.planId } : {}),
+        ...(editForm.adminPassword ? { adminPassword: editForm.adminPassword } : {}),
       };
 
       await updateOrgMutation.mutateAsync({ orgName, payload });
@@ -751,16 +768,55 @@ export default function MediScan() {
             </div>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Organization Email Address *</label>
-            <input
-              type="email"
-              className="form-input"
-              placeholder="admin@apollohealth.org"
-              value={newOrgForm.orgEmail}
-              onChange={(e) => setNewOrgForm({ ...newOrgForm, orgEmail: e.target.value })}
-              required
-            />
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label className="form-label">Admin / Organization Email *</label>
+              <input
+                type="email"
+                className="form-input"
+                placeholder="admin@apollohealth.org"
+                value={newOrgForm.orgEmail}
+                onChange={(e) => setNewOrgForm({ ...newOrgForm, orgEmail: e.target.value })}
+                required
+              />
+              <div className="form-help">Used by the Organization Admin to log in to MediScan.</div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Admin Password *</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showCreatePassword ? 'text' : 'password'}
+                  className="form-input"
+                  style={{ paddingRight: '2.5rem' }}
+                  placeholder="Min 6 characters"
+                  value={newOrgForm.adminPassword}
+                  onChange={(e) => setNewOrgForm({ ...newOrgForm, adminPassword: e.target.value })}
+                  minLength={6}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCreatePassword((p) => !p)}
+                  aria-label={showCreatePassword ? 'Hide password' : 'Show password'}
+                  style={{
+                    position: 'absolute',
+                    right: '0.625rem',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#64748b',
+                    display: 'flex',
+                    alignItems: 'center',
+                  }}
+                >
+                  {showCreatePassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              <div className="form-help">Minimum 6 characters. Securely hashed on MediScan.</div>
+            </div>
           </div>
 
           <div className="form-grid-2">
@@ -1117,7 +1173,7 @@ export default function MediScan() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Org Email *</label>
+            <label className="form-label">Admin / Org Email *</label>
             <input
               type="email"
               className="form-input"
@@ -1127,6 +1183,41 @@ export default function MediScan() {
               required
               disabled={isSubmitting}
             />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">New Admin Password (Optional)</label>
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showEditPassword ? 'text' : 'password'}
+                className="form-input"
+                style={{ paddingRight: '2.5rem' }}
+                placeholder="Leave blank to keep existing password"
+                value={editForm.adminPassword}
+                onChange={(e) => setEditForm({ ...editForm, adminPassword: e.target.value })}
+                disabled={isSubmitting}
+              />
+              <button
+                type="button"
+                onClick={() => setShowEditPassword((p) => !p)}
+                aria-label={showEditPassword ? 'Hide password' : 'Show password'}
+                style={{
+                  position: 'absolute',
+                  right: '0.625rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: '#64748b',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                {showEditPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+            <div className="form-help">Only enter a new password if you want to reset the Organization Admin&apos;s login password.</div>
           </div>
 
           <div className="form-group">

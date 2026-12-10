@@ -106,7 +106,15 @@ router.post(
   '/organizations',
   [
     body('doctorName').trim().notEmpty().withMessage('Doctor / Administrator Name is required.'),
-    body('orgEmail').trim().isEmail().withMessage('A valid organization email is required.'),
+    body('orgEmail').trim().isEmail().withMessage('A valid Admin / Organization email is required.'),
+    body('adminPassword')
+      .custom((value, { req }) => {
+        const pwd = value || req.body.password || '';
+        if (!pwd || String(pwd).length < 6) {
+          throw new Error('Admin Password is required and must be at least 6 characters.');
+        }
+        return true;
+      }),
     body('doctorWebName')
       .trim()
       .isLength({ min: 4, max: 200 })
@@ -129,6 +137,7 @@ router.post(
         product: 'MEDISCAN',
         doctorName: req.body.doctorName,
         orgEmail: req.body.orgEmail,
+        adminPassword: req.body.adminPassword || req.body.password,
         doctorWebName: req.body.doctorWebName,
         phone: req.body.phone,
         planId: req.body.planId,
@@ -172,6 +181,10 @@ router.put(
     body('doctorName').optional().trim().notEmpty().withMessage('Doctor Name cannot be empty.'),
     body('orgEmail').optional().trim().isEmail().withMessage('Valid email required.'),
     body('phone').optional().trim(),
+    body('adminPassword')
+      .optional({ values: 'falsy' })
+      .isLength({ min: 6 })
+      .withMessage('Admin Password must be at least 6 characters.'),
   ],
   handleValidationErrors,
   async (req, res, next) => {
